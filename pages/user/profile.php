@@ -68,23 +68,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_tickets'])) {
         $types = 'i' . str_repeat('i', count($ticket_ids));
         $params = array_merge([$user_id], $ticket_ids);
 
-        // Mengambil kursi dari tiket valid milik pengguna.
+        // 1. Mengambil kursi dari tiket valid milik pengguna.
         $stmt = mysqli_prepare($conn, "
             SELECT id, seat_id
             FROM tickets
             WHERE user_id = ?
-            AND status = 'valid'
+            AND LOWER(status) = 'valid'
             AND id IN ($placeholders)
             FOR UPDATE
         ");
 
-        $bind = [$types];
-
-        foreach ($params as $key => $value) {
-            $bind[] = &$params[$key];
-        }
-
-        call_user_func_array([$stmt, 'bind_param'], $bind);
+        mysqli_stmt_bind_param($stmt, $types, ...$params);
         mysqli_stmt_execute($stmt);
 
         $cancel_items = mysqli_fetch_all(
@@ -92,39 +86,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_tickets'])) {
             MYSQLI_ASSOC
         );
 
-        // Menyiapkan query untuk mengubah status tiket.
-        $update_ticket = mysqli_prepare($conn, "
-            UPDATE tickets
-            SET status = 'cancelled'
-            WHERE id = ? AND user_id = ? AND status = 'valid'
+        // 2. Menyiapkan query untuk menghapus tiket.
+        $delete_ticket = mysqli_prepare($conn, "
+            DELETE FROM tickets
+            WHERE id = ? AND user_id = ?
         ");
 
-        // Menyiapkan query untuk mengembalikan status kursi.
+        // 3. Menyiapkan query untuk mengembalikan status kursi.
         $update_seat = mysqli_prepare($conn, "
             UPDATE seats
             SET seat_status = 'Available'
             WHERE id = ?
         ");
 
+        // 4. Mengeksekusi penghapusan tiket dan update kursi.
         foreach ($cancel_items as $item) {
             $ticket_id = (int) $item['id'];
-            $seat_id = (int) $item['seat_id'];
+            $seat_id   = (int) $item['seat_id'];
 
-            mysqli_stmt_bind_param(
-                $update_ticket,
-                'ii',
-                $ticket_id,
-                $user_id
-            );
+            mysqli_stmt_bind_param($delete_ticket, 'ii', $ticket_id, $user_id);
+            mysqli_stmt_execute($delete_ticket);
 
-            mysqli_stmt_execute($update_ticket);
-
-            mysqli_stmt_bind_param(
-                $update_seat,
-                'i',
-                $seat_id
-            );
-
+            mysqli_stmt_bind_param($update_seat, 'i', $seat_id);
             mysqli_stmt_execute($update_seat);
         }
 
