@@ -1,4 +1,3 @@
-
 <?php
 // Memulai session dan menghubungkan database.
 require_once __DIR__ . "/../../config/database.php";
@@ -47,102 +46,6 @@ if (isset($_GET['switch'])) {
     header("Location: loginpage_user.php");
     exit;
 }
-
-// Membatalkan tiket tanpa menghapus riwayat pembelian.
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_tickets'])) {
-
-    $ticket_ids = array_values(array_unique(array_filter(
-        array_map('intval', (array) ($_POST['ticket_ids'] ?? [])),
-        fn($id) => $id > 0
-    )));
-
-    if (empty($ticket_ids)) {
-        header("Location: profile.php?cancel=none");
-        exit;
-    }
-
-    mysqli_begin_transaction($conn);
-
-    try {
-        $placeholders = implode(',', array_fill(0, count($ticket_ids), '?'));
-        $types = 'i' . str_repeat('i', count($ticket_ids));
-        $params = array_merge([$user_id], $ticket_ids);
-
-        // Mengambil kursi dari tiket valid milik pengguna.
-        $stmt = mysqli_prepare($conn, "
-            SELECT id, seat_id
-            FROM tickets
-            WHERE user_id = ?
-            AND status = 'valid'
-            AND id IN ($placeholders)
-            FOR UPDATE
-        ");
-
-        $bind = [$types];
-
-        foreach ($params as $key => $value) {
-            $bind[] = &$params[$key];
-        }
-
-        call_user_func_array([$stmt, 'bind_param'], $bind);
-        mysqli_stmt_execute($stmt);
-
-        $cancel_items = mysqli_fetch_all(
-            mysqli_stmt_get_result($stmt),
-            MYSQLI_ASSOC
-        );
-
-        // Menyiapkan query untuk mengubah status tiket.
-        $update_ticket = mysqli_prepare($conn, "
-            UPDATE tickets
-            SET status = 'cancelled'
-            WHERE id = ? AND user_id = ? AND status = 'valid'
-        ");
-
-        // Menyiapkan query untuk mengembalikan status kursi.
-        $update_seat = mysqli_prepare($conn, "
-            UPDATE seats
-            SET seat_status = 'Available'
-            WHERE id = ?
-        ");
-
-        foreach ($cancel_items as $item) {
-            $ticket_id = (int) $item['id'];
-            $seat_id = (int) $item['seat_id'];
-
-            mysqli_stmt_bind_param(
-                $update_ticket,
-                'ii',
-                $ticket_id,
-                $user_id
-            );
-
-            mysqli_stmt_execute($update_ticket);
-
-            mysqli_stmt_bind_param(
-                $update_seat,
-                'i',
-                $seat_id
-            );
-
-            mysqli_stmt_execute($update_seat);
-        }
-
-        mysqli_commit($conn);
-
-        header("Location: profile.php?cancel=ok&n=" . count($cancel_items));
-        exit;
-
-    } catch (Throwable $error) {
-        mysqli_rollback($conn);
-        header("Location: profile.php?cancel=error");
-        exit;
-    }
-}
-
-// Mengambil notifikasi pembatalan tiket.
-$cancel_status = $_GET['cancel'] ?? '';
-$cancelled_count = (int) ($_GET['n'] ?? 0);
 
 // Mengambil informasi pengguna dari database.
 $stmt = mysqli_prepare($conn, "
@@ -429,8 +332,7 @@ if (!$foto) {
                 <span class="text-2xl font-extrabold text-white">Eventify</span>
             </span>
 
-            <button type="button" data-drawer-hide="mobile-drawer"
-                class="text-white p-1 rounded-lg hover:bg-white/10">
+            <button type="button" data-drawer-hide="mobile-drawer" class="text-white p-1 rounded-lg hover:bg-white/10">
                 <iconify-icon icon="mdi:close" class="text-2xl"></iconify-icon>
             </button>
         </div>
@@ -469,9 +371,8 @@ if (!$foto) {
         <header class="bg-ghost border-b border-third-300 shadow-sm sticky top-0 z-30">
             <div class="flex items-center gap-3 px-4 sm:px-8 py-3">
 
-                <button type="button" data-drawer-target="mobile-drawer"
-                    data-drawer-toggle="mobile-drawer" aria-controls="mobile-drawer"
-                    class="lg:hidden p-2 text-meta-gray rounded-lg hover:bg-third-100">
+                <button type="button" data-drawer-target="mobile-drawer" data-drawer-toggle="mobile-drawer"
+                    aria-controls="mobile-drawer" class="lg:hidden p-2 text-meta-gray rounded-lg hover:bg-third-100">
 
                     <span class="sr-only">Buka menu</span>
                     <iconify-icon icon="mdi:menu" class="text-2xl"></iconify-icon>
@@ -486,8 +387,7 @@ if (!$foto) {
                             <iconify-icon icon="mdi:magnify" class="text-xl text-meta-gray"></iconify-icon>
                         </span>
 
-                        <input type="search" id="search" name="q"
-                            placeholder="Search event...."
+                        <input type="search" id="search" name="q" placeholder="Search event...."
                             class="block w-full py-2.5 pl-11 pr-4 bg-majorelle-100 text-brand-ink text-sm font-semibold rounded-xl border-0 outline-none placeholder:text-meta-gray focus:ring-2 focus:ring-majorelle">
                     </div>
                 </form>
@@ -501,17 +401,15 @@ if (!$foto) {
                         <span class="absolute top-1 right-1.5 w-2 h-2 bg-danger rounded-full"></span>
                     </button>
 
-                    <button type="button" id="user-menu-button"
-                        data-dropdown-toggle="user-dropdown"
-                        data-dropdown-placement="bottom-end"
-                        class="flex items-center gap-2">
+                    <button type="button" id="user-menu-button" data-dropdown-toggle="user-dropdown"
+                        data-dropdown-placement="bottom-end" class="flex items-center gap-2">
 
-                        <span class="bg-avatar text-white font-bold w-10 h-10 rounded-full flex items-center justify-center">
+                        <span
+                            class="bg-avatar text-white font-bold w-10 h-10 rounded-full flex items-center justify-center">
                             <?= e($inisial) ?>
                         </span>
 
-                        <iconify-icon icon="mdi:chevron-down"
-                            class="text-xl text-meta-gray"></iconify-icon>
+                        <iconify-icon icon="mdi:chevron-down" class="text-xl text-meta-gray"></iconify-icon>
                     </button>
 
                     <div id="user-dropdown"
@@ -563,11 +461,13 @@ if (!$foto) {
             </div>
 
             <!-- Profile card -->
-            <section class="mt-6 bg-card-white rounded-3xl shadow-lg shadow-brand-ink/10 p-5 sm:p-7 flex flex-col md:flex-row md:items-center gap-6">
+            <section
+                class="mt-6 bg-card-white rounded-3xl shadow-lg shadow-brand-ink/10 p-5 sm:p-7 flex flex-col md:flex-row md:items-center gap-6">
 
                 <div class="flex items-center gap-5 flex-1 min-w-0">
 
-                    <div class="bg-avatar text-white text-4xl font-bold w-24 h-24 shrink-0 rounded-full flex items-center justify-center ring-4 ring-majorelle-100">
+                    <div
+                        class="bg-avatar text-white text-4xl font-bold w-24 h-24 shrink-0 rounded-full flex items-center justify-center ring-4 ring-majorelle-100">
                         <?= e($inisial) ?>
                     </div>
 
@@ -575,7 +475,8 @@ if (!$foto) {
                         <h2 class="text-xl font-bold truncate"><?= e($nama) ?></h2>
                         <p class="text-sm font-bold break-all"><?= e($email) ?></p>
 
-                        <span class="inline-flex items-center gap-1.5 mt-3 px-3 py-1 text-xs font-semibold text-majorelle-700 bg-majorelle-100 border border-majorelle-200 rounded-full">
+                        <span
+                            class="inline-flex items-center gap-1.5 mt-3 px-3 py-1 text-xs font-semibold text-majorelle-700 bg-majorelle-100 border border-majorelle-200 rounded-full">
                             <iconify-icon icon="mdi:crown" class="text-base"></iconify-icon>
                             Eventify Member
                         </span>
@@ -610,28 +511,8 @@ if (!$foto) {
             <div class="mt-8 grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
 
                 <!-- My tickets -->
-                <section class="lg:col-span-3 bg-card-white rounded-3xl shadow-lg shadow-brand-ink/10 p-5 sm:p-6 flex flex-col">
-
-                    <!-- Cancellation notification -->
-                    <?php if ($cancel_status === 'ok'): ?>
-                        <p class="mb-4 rounded-xl bg-success-bg px-4 py-3 text-sm text-success-text">
-                            <?= $cancelled_count ?> tiket berhasil dibatalkan. Pembayaran tidak dikembalikan.
-                        </p>
-                    <?php elseif ($cancel_status === 'none'): ?>
-                        <p class="mb-4 rounded-xl bg-warning-bg px-4 py-3 text-sm text-warning-text">
-                            Pilih minimal satu tiket yang ingin dibatalkan.
-                        </p>
-                    <?php elseif ($cancel_status === 'error'): ?>
-                        <p class="mb-4 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text">
-                            Gagal membatalkan tiket. Tidak ada data yang diubah.
-                        </p>
-                    <?php endif; ?>
-
-                    <?php if (isset($_GET['booking']) && $_GET['booking'] === 'success'): ?>
-                        <p class="mb-4 rounded-xl bg-success-bg px-4 py-3 text-sm text-success-text">
-                            Pembayaran berhasil. Tiket sudah ditambahkan ke akun kamu.
-                        </p>
-                    <?php endif; ?>
+                <section
+                    class="lg:col-span-3 bg-card-white rounded-3xl shadow-lg shadow-brand-ink/10 p-5 sm:p-6 flex flex-col">
 
                     <div class="flex items-center justify-between gap-3 mb-3">
                         <h3 class="flex items-center gap-3 text-lg font-bold">
@@ -646,20 +527,12 @@ if (!$foto) {
                         </a>
                     </div>
 
-                    <div class="flex items-center justify-between mb-3">
-                        <p class="text-xs text-meta-gray">Klik tiket untuk melihat QR-nya.</p>
-
-                        <?php if (!empty($history)): ?>
-                            <label class="text-xs font-semibold flex items-center gap-2 cursor-pointer select-none">
-                                <input type="checkbox" id="select-all" class="w-4 h-4 accent-majorelle">
-                                Select all
-                            </label>
-                        <?php endif; ?>
-                    </div>
+                    <p class="text-xs text-meta-gray mb-3">
+                        Klik tiket untuk melihat QR-nya.
+                    </p>
 
                     <!-- Ticket list -->
-                    <form id="cancel-form" action="profile.php" method="POST"
-                        class="max-h-72 overflow-y-auto pr-1 flex flex-col gap-3">
+                    <div class="max-h-72 overflow-y-auto pr-1 flex flex-col gap-3">
 
                         <?php if (empty($history)): ?>
                             <p class="py-6 text-center text-sm text-meta-gray">
@@ -676,31 +549,23 @@ if (!$foto) {
                                 : '-';
 
                             $gambar_tiket = imagePath($h['img'] ?: $foto);
-                        ?>
+                            ?>
 
-                            <div class="flex items-center bg-sapphire-50 hover:bg-sapphire-100 border border-sapphire-200 rounded-2xl transition">
-
-                                <!-- Checkbox -->
-                                <label class="pl-4 pr-2 self-stretch flex items-center cursor-pointer">
-                                    <input type="checkbox"
-                                        name="ticket_ids[]"
-                                        value="<?= (int) $h['id'] ?>"
-                                        class="ticket-check w-4 h-4 accent-majorelle shrink-0"
-                                        <?= strtolower($h['status']) !== 'valid' ? 'disabled' : '' ?>>
-                                </label>
+                            <div
+                                class="flex items-center bg-sapphire-50 hover:bg-sapphire-100 border border-sapphire-200 rounded-2xl transition">
 
                                 <!-- Ticket detail link -->
-                                <a href="tickets.php?id=<?= (int) $h['id'] ?>"
-                                    title="Lihat tiket dan QR"
-                                    class="min-w-0 flex-1 flex items-center gap-4 py-3 pr-4">
+                                <a href="tickets.php?id=<?= (int) $h['id'] ?>" title="Lihat tiket dan QR"
+                                    class="min-w-0 flex-1 flex items-center gap-4 p-3">
 
                                     <?php if (!empty($gambar_tiket)): ?>
-                                        <img src="<?= e($gambar_tiket) ?>"
-                                            alt="<?= e($h['title']) ?>"
+                                        <img src="<?= e($gambar_tiket) ?>" alt="<?= e($h['title']) ?>"
                                             class="w-24 h-16 sm:w-28 rounded-xl object-cover shrink-0">
                                     <?php else: ?>
-                                        <div class="bg-thumb-cool w-24 h-16 sm:w-28 rounded-xl flex items-center justify-center shrink-0">
-                                            <iconify-icon icon="mdi:ticket-confirmation" class="text-3xl text-white"></iconify-icon>
+                                        <div
+                                            class="bg-thumb-cool w-24 h-16 sm:w-28 rounded-xl flex items-center justify-center shrink-0">
+                                            <iconify-icon icon="mdi:ticket-confirmation"
+                                                class="text-3xl text-white"></iconify-icon>
                                         </div>
                                     <?php endif; ?>
 
@@ -717,7 +582,8 @@ if (!$foto) {
                                             <?= e($waktu) ?>
                                         </p>
 
-                                        <p class="mt-1 text-xs font-semibold <?= strtolower($h['status']) === 'valid' ? 'text-green-600' : 'text-red-500' ?>">
+                                        <p
+                                            class="mt-1 text-xs font-semibold <?= strtolower($h['status']) === 'valid' ? 'text-green-600' : 'text-red-500' ?>">
                                             <?= e(ucfirst($h['status'])) ?>
                                         </p>
                                     </div>
@@ -729,25 +595,14 @@ if (!$foto) {
                             </div>
 
                         <?php endforeach; ?>
-                    </form>
 
-                    <!-- Cancel selected tickets -->
-                    <?php if (!empty($history)): ?>
-                        <button type="submit" form="cancel-form"
-                            id="cancel-btn"
-                            name="cancel_tickets"
-                            value="1"
-                            disabled
-                            onclick="return confirm('Batalkan tiket terpilih? Pembayaran tidak dapat dikembalikan.')"
-                            class="mt-4 w-full rounded-full bg-danger py-2.5 text-sm font-semibold text-white transition hover:bg-danger-hover disabled:cursor-not-allowed disabled:opacity-50">
-                            Cancel Selected Tickets
-                        </button>
-                    <?php endif; ?>
+                    </div>
 
                 </section>
 
                 <!-- Account settings -->
-                <section class="lg:col-span-2 bg-card-white rounded-3xl shadow-lg shadow-brand-ink/10 p-5 sm:p-6 w-full">
+                <section
+                    class="lg:col-span-2 bg-card-white rounded-3xl shadow-lg shadow-brand-ink/10 p-5 sm:p-6 w-full">
 
                     <h3 class="flex items-center justify-center gap-3 text-lg font-bold mb-4">
                         <iconify-icon icon="mdi:cog" class="text-3xl text-majorelle"></iconify-icon>
@@ -788,7 +643,8 @@ if (!$foto) {
             <!-- Help and logout -->
             <div class="mt-8 grid grid-cols-1 lg:grid-cols-5 gap-6 items-center">
 
-                <section class="lg:col-span-3 bg-card-white rounded-3xl shadow-lg shadow-brand-ink/10 px-5 sm:px-6 py-4 flex items-center gap-4 flex-wrap sm:flex-nowrap">
+                <section
+                    class="lg:col-span-3 bg-card-white rounded-3xl shadow-lg shadow-brand-ink/10 px-5 sm:px-6 py-4 flex items-center gap-4 flex-wrap sm:flex-nowrap">
 
                     <iconify-icon icon="mdi:face-agent" class="text-5xl text-majorelle shrink-0"></iconify-icon>
 
@@ -819,50 +675,8 @@ if (!$foto) {
 
     <script src="https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.js"></script>
 
-    <!-- Mengatur pemilihan tiket untuk pembatalan. -->
-    <script>
-        const selectAll = document.getElementById('select-all');
-        const checks = [...document.querySelectorAll('.ticket-check')];
-        const cancelBtn = document.getElementById('cancel-btn');
-
-        const refreshSelection = () => {
-            const selectedCount = checks.filter(check => check.checked).length;
-
-            if (cancelBtn) {
-                cancelBtn.disabled = selectedCount === 0;
-            }
-
-            if (selectAll) {
-                selectAll.checked =
-                    checks.length > 0 &&
-                    selectedCount === checks.length;
-
-                selectAll.indeterminate =
-                    selectedCount > 0 &&
-                    selectedCount < checks.length;
-            }
-        };
-
-        if (selectAll) {
-            selectAll.addEventListener('change', () => {
-                checks.forEach(check => {
-                    if (!check.disabled) {
-                        check.checked = selectAll.checked;
-                    }
-                });
-
-                refreshSelection();
-            });
-        }
-
-        checks.forEach(check => {
-            check.addEventListener('change', refreshSelection);
-        });
-
-        refreshSelection();
-    </script>
-
 </body>
+
 </html>
 
 <?php mysqli_close($conn); ?>
