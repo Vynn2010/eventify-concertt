@@ -1,4 +1,13 @@
 <?php
+include_once "actions/auth/session_init.php";
+
+$is_logged_in = !empty($_SESSION["user_id"]);
+
+$display_name = $_SESSION["nama"]
+    ?? (isset($_SESSION["email"])
+        ? explode("@", $_SESSION["email"])[0]
+        : "Account");
+
 $hero_img = "assets/img/indexmain.png";
 $logo_img = "assets/icon/logo.jpeg";
 
@@ -7,8 +16,9 @@ $halaman_about = "pages/user/about.php";
 $halaman_event = "pages/user/event.php";
 $halaman_register = "pages/user/registerpage.php";
 $halaman_login = "pages/user/loginpage_user.php";
+$halaman_account = "pages/user/profile.php";
 
-$e = fn($s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+$e = fn($s) => htmlspecialchars((string) ($s ?? ""), ENT_QUOTES, 'UTF-8');
 ?>
 
 <!DOCTYPE html>
@@ -71,6 +81,7 @@ $e = fn($s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
                         <span class="text-[32px] font-bold tracking-tight text-brand-ink">
                             Eventify
                         </span>
+
                     </a>
 
                     <!-- DESKTOP NAVIGATION -->
@@ -100,20 +111,39 @@ $e = fn($s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
                             </li>
 
                         </ul>
+
                     </div>
 
-                    <!-- AUTH BUTTONS -->
+                    <!-- DESKTOP AUTH BUTTONS -->
                     <div class="hidden md:flex items-center justify-end gap-2.5">
 
-                        <a href="<?= $e($halaman_register) ?>"
-                            class="min-w-[150px] text-center text-white bg-sapphire hover:bg-sapphire-700 font-semibold text-[16px] rounded-full px-6 py-2.5 transition duration-200 shadow-sm">
-                            Register
-                        </a>
+                        <?php if ($is_logged_in): ?>
 
-                        <a href="<?= $e($halaman_login) ?>"
-                            class="min-w-[150px] text-center text-sapphire border border-sapphire hover:bg-sapphire hover:text-white font-semibold text-[16px] rounded-full px-6 py-2.5 transition duration-200">
-                            Login
-                        </a>
+                            <a href="<?= $e($halaman_account) ?>"
+                                class="flex items-center justify-center gap-2 min-w-[150px] text-center text-white bg-majorelle hover:bg-majorelle-700 font-semibold text-[16px] rounded-full px-6 py-2.5 transition duration-200 shadow-sm">
+
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M20 21a8 8 0 0 0-16 0m8-10a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z" />
+                                </svg>
+
+                                Account
+
+                            </a>
+
+                        <?php else: ?>
+
+                            <a href="<?= $e($halaman_register) ?>"
+                                class="min-w-[150px] text-center text-white bg-sapphire hover:bg-sapphire-700 font-semibold text-[16px] rounded-full px-6 py-2.5 transition duration-200 shadow-sm">
+                                Register
+                            </a>
+
+                            <a href="<?= $e($halaman_login) ?>"
+                                class="min-w-[150px] text-center text-sapphire border border-sapphire hover:bg-sapphire hover:text-white font-semibold text-[16px] rounded-full px-6 py-2.5 transition duration-200">
+                                Login
+                            </a>
+
+                        <?php endif; ?>
 
                     </div>
 
@@ -128,6 +158,7 @@ $e = fn($s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M4 6h16M4 12h16M4 18h16" />
                         </svg>
+
                     </button>
 
                 </div>
@@ -158,24 +189,48 @@ $e = fn($s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
                             </a>
                         </li>
 
-                        <li class="grid grid-cols-2 gap-2 pt-2">
+                        <li class="pt-2">
 
-                            <a href="<?= $e($halaman_register) ?>"
-                                class="text-center text-white bg-sapphire hover:bg-sapphire-700 rounded-full py-2.5 font-semibold text-[16px] transition">
-                                Register
-                            </a>
+                            <?php if ($is_logged_in): ?>
 
-                            <a href="<?= $e($halaman_login) ?>"
-                                class="text-center text-sapphire border border-sapphire hover:bg-sapphire hover:text-white rounded-full py-2.5 font-semibold text-[16px] transition">
-                                Login
-                            </a>
+                                <a href="<?= $e($halaman_account) ?>"
+                                    class="flex items-center justify-center gap-2 w-full text-center text-white bg-majorelle hover:bg-majorelle-700 rounded-full py-2.5 font-semibold text-[16px] transition">
+
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M20 21a8 8 0 0 0-16 0m8-10a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z" />
+                                    </svg>
+
+                                    Account
+
+                                </a>
+
+                            <?php else: ?>
+
+                                <div class="grid grid-cols-2 gap-2">
+
+                                    <a href="<?= $e($halaman_register) ?>"
+                                        class="text-center text-white bg-sapphire hover:bg-sapphire-700 rounded-full py-2.5 font-semibold text-[16px] transition">
+                                        Register
+                                    </a>
+
+                                    <a href="<?= $e($halaman_login) ?>"
+                                        class="text-center text-sapphire border border-sapphire hover:bg-sapphire hover:text-white rounded-full py-2.5 font-semibold text-[16px] transition">
+                                        Login
+                                    </a>
+
+                                </div>
+
+                            <?php endif; ?>
 
                         </li>
 
                     </ul>
+
                 </div>
 
             </div>
+
         </nav>
 
         <!-- HERO SECTION -->
@@ -239,6 +294,7 @@ $e = fn($s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
                             class="block w-full py-3.5 ps-14 pe-4 text-sm text-brand-ink placeholder:text-meta-gray bg-white/80 backdrop-blur-sm border-0 rounded-full shadow-sm focus:ring-2 focus:ring-majorelle focus:outline-none">
 
                     </div>
+
                 </form>
 
                 <!-- DESCRIPTION -->
@@ -280,6 +336,7 @@ $e = fn($s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
                 </a>
 
             </section>
+
         </main>
 
     </div>

@@ -7,33 +7,7 @@ if (empty($_SESSION["user_id"])) {
     exit;
 }
 
-$id = isset($_GET["id"]) ? (int) $_GET["id"] : 0;
-
-if ($id <= 0) {
-    header("Location: index.php");
-    exit;
-}
-
-$stmt = mysqli_prepare($conn, "
-    SELECT c.*, g.genre_name
-    FROM concerts c
-    INNER JOIN genres g ON c.genre_id = g.id
-    WHERE c.id = ?
-    LIMIT 1
-");
-
-mysqli_stmt_bind_param($stmt, "i", $id);
-mysqli_stmt_execute($stmt);
-
-$result = mysqli_stmt_get_result($stmt);
-$concert = mysqli_fetch_assoc($result);
-
-mysqli_stmt_close($stmt);
-
-if (!$concert) {
-    header("Location: index.php");
-    exit;
-}
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 $e = fn($value) => htmlspecialchars((string) ($value ?? ""), ENT_QUOTES, "UTF-8");
 
@@ -49,6 +23,44 @@ function imagePath($path)
 
     return "../../" . ltrim($path, "/");
 }
+
+function rupiah($value)
+{
+    return "Rp " . number_format((float) $value, 0, ",", ".");
+}
+
+$id = (int) ($_GET["id"] ?? 0);
+
+if ($id <= 0) {
+    header("Location: event.php");
+    exit;
+}
+
+$stmt = mysqli_prepare($conn, "
+    SELECT
+        c.*,
+        g.genre_name
+    FROM concerts c
+    LEFT JOIN genres g ON c.genre_id = g.id
+    WHERE c.id = ?
+    LIMIT 1
+");
+
+mysqli_stmt_bind_param($stmt, "i", $id);
+mysqli_stmt_execute($stmt);
+
+$concert = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+
+if (!$concert) {
+    header("Location: event.php");
+    exit;
+}
+
+$image = imagePath($concert["img"] ?? "");
+
+$concert_date = !empty($concert["concert_date"])
+    ? date("d M Y", strtotime($concert["concert_date"]))
+    : "-";
 ?>
 
 <!DOCTYPE html>
@@ -58,143 +70,181 @@ function imagePath($path)
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Transaction - Eventify</title>
+    <title><?= $e($concert["title"]) ?> - Eventify</title>
 
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 
     <link rel="stylesheet" href="../../style/design-system.css">
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+        }
+    </style>
 </head>
 
-<body class="min-h-screen bg-[var(--ds-background)] font-['Outfit'] text-[var(--ds-text)] antialiased">
+<body class="min-h-screen bg-[#f8f7ff] text-[#17183f] antialiased">
 
     <?php include "../../components/web_part/header.php"; ?>
 
-    <main class="mx-auto max-w-6xl px-4 py-10 sm:px-8">
+    <main class="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
 
-        <h1 class="text-3xl font-extrabold mb-2">
-            Transaction
-        </h1>
+        <a href="event.php"
+            class="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-[#5541f5] transition hover:gap-3">
+            ← Back to Events
+        </a>
 
-        <p class="text-[var(--ds-text-muted)] mb-8">
-            Review your selected concert before continuing.
-        </p>
+        <div class="mx-auto max-w-5xl">
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <section class="overflow-hidden rounded-2xl border border-[#e8e5f2] bg-white shadow-sm">
 
-            <section class="overflow-hidden rounded-2xl bg-white shadow-sm border border-[#eeeaf8]">
+                <div class="grid grid-cols-1 gap-5 p-4 sm:grid-cols-[260px_1fr] sm:gap-7 sm:p-6">
 
-                <?php if (!empty($concert["img"])): ?>
+                    <div class="overflow-hidden rounded-xl bg-[#efedff]">
 
-                    <img src="<?= $e(imagePath($concert["img"])) ?>" alt="<?= $e($concert["title"]) ?>"
-                        class="w-full h-64 object-cover">
+                        <?php if (!empty($image)): ?>
 
-                <?php endif; ?>
+                            <img src="<?= $e($image) ?>" alt="<?= $e($concert["title"]) ?>"
+                                class="h-full min-h-[240px] max-h-[340px] w-full object-cover">
 
-                <div class="p-6">
+                        <?php else: ?>
 
-                    <span
-                        class="inline-block rounded-full bg-[#efedff] px-4 py-1.5 text-sm font-semibold text-[#5541f5]">
-                        <?= $e($concert["genre_name"]) ?>
-                    </span>
+                            <div class="flex min-h-[240px] items-center justify-center text-sm text-[#77758d]">
+                                No Image Available
+                            </div>
 
-                    <h2 class="mt-4 text-2xl font-bold">
-                        <?= $e($concert["title"]) ?>
-                    </h2>
-
-                    <p class="mt-2 text-[var(--ds-text-muted)]">
-                        <?= $e($concert["artist"]) ?>
-                    </p>
-
-                    <div class="mt-6 space-y-3 text-sm">
-
-                        <p>
-                            <span class="font-semibold">Date:</span>
-                            <?= $e($concert["concert_date"]) ?>
-                        </p>
-
-                        <p>
-                            <span class="font-semibold">Venue:</span>
-                            <?= $e($concert["venue"]) ?>
-                        </p>
-
-                        <p>
-                            <span class="font-semibold">Status:</span>
-                            <?= $e($concert["concert_status"]) ?>
-                        </p>
+                        <?php endif; ?>
 
                     </div>
 
-                    <?php if (!empty($concert["concert_description"])): ?>
+                    <div class="flex flex-col justify-center">
 
-                        <div class="mt-6 border-t pt-5">
+                        <span
+                            class="mb-3 w-fit rounded-full bg-[#efedff] px-3 py-1 text-xs font-semibold text-[#5541f5]">
+                            <?= $e($concert["genre_name"] ?? "Event") ?>
+                        </span>
 
-                            <h3 class="font-bold mb-2">
-                                About Event
-                            </h3>
+                        <h1 class="text-2xl font-extrabold leading-tight sm:text-3xl">
+                            <?= $e($concert["title"]) ?>
+                        </h1>
 
-                            <p class="text-sm leading-relaxed text-[var(--ds-text-muted)]">
-                                <?= nl2br($e($concert["concert_description"])) ?>
-                            </p>
+                        <p class="mt-2 text-base font-medium text-[#77758d]">
+                            <?= $e($concert["artist"]) ?>
+                        </p>
+
+                        <div class="mt-6 space-y-3 text-sm text-[#66647c]">
+
+                            <div class="flex items-center gap-3">
+                                <span class="text-lg text-[#5541f5]">◷</span>
+                                <span><?= $e($concert_date) ?></span>
+                            </div>
+
+                            <div class="flex items-center gap-3">
+                                <span class="text-lg text-[#5541f5]">⌖</span>
+                                <span><?= $e($concert["venue"]) ?></span>
+                            </div>
+
+                            <div class="flex items-center gap-3">
+                                <span class="text-lg text-[#5541f5]">◇</span>
+                                <span><?= rupiah($concert["price"]) ?> / ticket</span>
+                            </div>
 
                         </div>
 
-                    <?php endif; ?>
+                        <a href="seat_selection.php?id=<?= (int) $concert["id"] ?>"
+                            class="mt-7 inline-flex w-full items-center justify-center rounded-xl bg-[#5541f5] px-8 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#4234d6] sm:w-fit">
+                            Beli Ticket
+                        </a>
+
+                    </div>
 
                 </div>
 
             </section>
 
-            <section class="h-fit rounded-2xl bg-white p-6 shadow-sm border border-[#eeeaf8]">
+            <section class="mt-6 rounded-2xl border border-[#e8e5f2] bg-white p-5 shadow-sm sm:p-7">
 
-                <h2 class="text-xl font-bold mb-6">
-                    Order Summary
+                <h2 class="text-xl font-bold">
+                    About This Event
                 </h2>
 
-                <div class="flex justify-between gap-4 py-4 border-b border-[#eeeaf8]">
-
-                    <span class="text-[var(--ds-text-muted)]">
-                        Concert
-                    </span>
-
-                    <span class="font-semibold text-right">
-                        <?= $e($concert["title"]) ?>
-                    </span>
-
-                </div>
-
-                <div class="flex justify-between gap-4 py-4 border-b border-[#eeeaf8]">
-
-                    <span class="text-[var(--ds-text-muted)]">
-                        Ticket Price
-                    </span>
-
-                    <span class="font-semibold">
-                        Rp <?= number_format((float) $concert["price"], 0, ",", ".") ?>
-                    </span>
-
-                </div>
-
-                <div class="flex justify-between gap-4 py-5">
-
-                    <span class="font-bold">
-                        Total
-                    </span>
-
-                    <span class="text-xl font-extrabold text-[#5541f5]">
-                        Rp <?= number_format((float) $concert["price"], 0, ",", ".") ?>
-                    </span>
-
-                </div>
-
-                <button type="button"
-                    class="w-full rounded-xl bg-gradient-to-r from-[#4169ff] to-[#5541f5] py-3.5 font-bold text-white opacity-60 cursor-not-allowed">
-                    Continue to Booking
-                </button>
+                <p class="mt-1 whitespace-pre-line text-sm leading-7 text-[#77758d] text-sm md:text-[18 px] ">
+                    <?= $e($concert["concert_description"] ?? "Belum ada deskripsi untuk event ini.") ?>
+                </p>
 
             </section>
+
+            <section class="mt-6 rounded-2xl border border-[#e8e5f2] bg-white p-5 shadow-sm sm:p-7">
+
+                <h2 class="text-xl font-bold">
+                    Event Information
+                </h2>
+
+                <div class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
+
+                    <div>
+                        <p class="text-xs font-medium uppercase tracking-wider text-[#9996aa]">
+                            Artist
+                        </p>
+                        <p class="mt-1 font-semibold">
+                            <?= $e($concert["artist"]) ?>
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-xs font-medium uppercase tracking-wider text-[#9996aa]">
+                            Genre
+                        </p>
+                        <p class="mt-1 font-semibold">
+                            <?= $e($concert["genre_name"] ?? "-") ?>
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-xs font-medium uppercase tracking-wider text-[#9996aa]">
+                            Date
+                        </p>
+                        <p class="mt-1 font-semibold">
+                            <?= $e($concert_date) ?>
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-xs font-medium uppercase tracking-wider text-[#9996aa]">
+                            Venue
+                        </p>
+                        <p class="mt-1 font-semibold">
+                            <?= $e($concert["venue"]) ?>
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="mt-6 border-t border-[#eeeaf8] pt-5">
+                    <p class="text-xs font-medium uppercase tracking-wider text-[#9996aa]">
+                        Ticket Price
+                    </p>
+
+                    <p class="mt-1 text-2xl font-extrabold text-[#5541f5]">
+                        <?= rupiah($concert["price"]) ?>
+                    </p>
+                </div>
+
+            </section>
+
+            <div class="mt-7 flex justify-end">
+
+                <a href="seat_selection.php?id=<?= (int) $concert["id"] ?>"
+                    class="inline-flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-[#4169ff] to-[#5541f5] px-10 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#5541f5]/20 transition hover:-translate-y-0.5 sm:w-fit">
+                    Choose Your Seat →
+                </a>
+
+            </div>
 
         </div>
 
