@@ -50,3 +50,5 @@ try {
 if ($deleted < 1) {
     back_to_genres('error', 'Genre tidak ditemukan.');
 }
+
+back_to_genres('success', 'Genre berhasil dihapus.');
