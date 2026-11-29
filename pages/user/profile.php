@@ -47,6 +47,85 @@ if (isset($_GET['switch'])) {
     exit;
 }
 
+// Membatalkan tiket tanpa menghapus riwayat pembelian.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_tickets'])) {
+
+    $ticket_ids = array_values(array_unique(array_filter(
+        array_map('intval', (array) ($_POST['ticket_ids'] ?? [])),
+        fn($id) => $id > 0
+    )));
+
+    if (empty($ticket_ids)) {
+        header("Location: profile.php?cancel=none");
+        exit;
+    }
+
+    mysqli_begin_transaction($conn);
+
+    try {
+        $placeholders = implode(',', array_fill(0, count($ticket_ids), '?'));
+        $types = 'i' . str_repeat('i', count($ticket_ids));
+        $params = array_merge([$user_id], $ticket_ids);
+
+        // 1. Mengambil kursi dari tiket valid milik pengguna.
+        $stmt = mysqli_prepare($conn, "
+            SELECT id, seat_id
+            FROM tickets
+            WHERE user_id = ?
+            AND LOWER(status) = 'valid'
+            AND id IN ($placeholders)
+            FOR UPDATE
+        ");
+
+        mysqli_stmt_bind_param($stmt, $types, ...$params);
+        mysqli_stmt_execute($stmt);
+
+        $cancel_items = mysqli_fetch_all(
+            mysqli_stmt_get_result($stmt),
+            MYSQLI_ASSOC
+        );
+
+        // 2. Menyiapkan query untuk menghapus tiket.
+        $delete_ticket = mysqli_prepare($conn, "
+            DELETE FROM tickets
+            WHERE id = ? AND user_id = ?
+        ");
+
+        // 3. Menyiapkan query untuk mengembalikan status kursi.
+        $update_seat = mysqli_prepare($conn, "
+            UPDATE seats
+            SET seat_status = 'Available'
+            WHERE id = ?
+        ");
+
+        // 4. Mengeksekusi penghapusan tiket dan update kursi.
+        foreach ($cancel_items as $item) {
+            $ticket_id = (int) $item['id'];
+            $seat_id   = (int) $item['seat_id'];
+
+            mysqli_stmt_bind_param($delete_ticket, 'ii', $ticket_id, $user_id);
+            mysqli_stmt_execute($delete_ticket);
+
+            mysqli_stmt_bind_param($update_seat, 'i', $seat_id);
+            mysqli_stmt_execute($update_seat);
+        }
+
+        mysqli_commit($conn);
+
+        header("Location: profile.php?cancel=ok&n=" . count($cancel_items));
+        exit;
+
+    } catch (Throwable $error) {
+        mysqli_rollback($conn);
+        header("Location: profile.php?cancel=error");
+        exit;
+    }
+}
+
+// Mengambil notifikasi pembatalan tiket.
+$cancel_status = $_GET['cancel'] ?? '';
+$cancelled_count = (int) ($_GET['n'] ?? 0);
+
 // Mengambil informasi pengguna dari database.
 $stmt = mysqli_prepare($conn, "
     SELECT email
