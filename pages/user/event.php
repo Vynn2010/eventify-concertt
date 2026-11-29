@@ -29,13 +29,38 @@ function eventDate($date)
     return date("d M Y", strtotime($date));
 }
 
+// CATEGORY IMAGES
+
+$category_images = [
+    "drama" => "../../assets/img/drama-category.jpg",
+    "art" => "../../assets/img/art-category.jpg",
+    "classical" => "../../assets/img/classical-category.jpg",
+    "sport" => "../../assets/img/sport-category.jpg",
+    "hiphop" => "../../assets/img/hiphop-category.jpg",
+    "music" => "../../assets/img/music-category.jpg",
+    "festival" => "../../assets/img/Fest-category.jpg"
+];
+
+function getCategoryImage($genre_name, $category_images)
+{
+    $genre = strtolower(trim($genre_name));
+
+    foreach ($category_images as $keyword => $image) {
+        if (strpos($genre, $keyword) !== false) {
+            return $image;
+        }
+    }
+
+    return "../../assets/img/music-category.jpg";
+}
+
 // BANNER SLIDER
 
 $slider_images = [
-    "../../assets/img/slider1.jpg",
-    "../../assets/img/lider2.jpg",
-    "../../assets/img/slider3.jpg",
-    "../../assets/img/slider4.jpg"
+    "../../assets/img/event_slider1.jpg",
+    "../../assets/img/event_slider2.jpg",
+    "../../assets/img/event_slider3.jpg",
+    "../../assets/img/event_slider4.jpg"
 ];
 
 // POPULAR CATEGORIES
@@ -52,13 +77,6 @@ if ($result_genres) {
         $genres[] = $row;
     }
 }
-
-$category_images = [
-    "../../assets/img/slider1.jpg",
-    "../../assets/img/lider2.jpg",
-    "../../assets/img/slider3.jpg",
-    "../../assets/img/slider4.jpg"
-];
 
 // HOT EVENTS
 
@@ -94,18 +112,28 @@ $recommend_events = $result_recommend
     ? mysqli_fetch_all($result_recommend, MYSQLI_ASSOC)
     : [];
 
-// FAVORITE EVENTS: dihitung dari jumlah pengguna berbeda yang membeli tiket
+// FAVORITE EVENTS
+
 $sql_favorite = "
     SELECT c.*, g.genre_name,
-           (SELECT COUNT(DISTINCT t.user_id) FROM tickets t WHERE t.concert_id = c.id) AS favorite_count
+           (
+               SELECT COUNT(DISTINCT t.user_id)
+               FROM tickets t
+               WHERE t.concert_id = c.id
+                 AND t.status = 'valid'
+           ) AS favorite_count
     FROM concerts c
     INNER JOIN genres g ON c.genre_id = g.id
     WHERE c.concert_date >= CURDATE()
     ORDER BY favorite_count DESC, c.concert_date ASC
     LIMIT 4
 ";
+
 $result_favorite = mysqli_query($conn, $sql_favorite);
-$favorite_events = $result_favorite ? mysqli_fetch_all($result_favorite, MYSQLI_ASSOC) : [];
+
+$favorite_events = $result_favorite
+    ? mysqli_fetch_all($result_favorite, MYSQLI_ASSOC)
+    : [];
 
 // FEATURED EVENT
 
@@ -215,12 +243,13 @@ $featured_event = $result_featured
 
             <div class="mt-3 grid grid-cols-5 gap-[7px] sm:mt-[17px] sm:gap-3 lg:gap-[15px]">
 
-                <?php foreach ($genres as $index => $genre): ?>
+                <?php foreach ($genres as $genre): ?>
 
                     <?php
-                    $category_image = $category_images[
-                        $index % count($category_images)
-                    ];
+                    $category_image = getCategoryImage(
+                        $genre["genre_name"],
+                        $category_images
+                    );
 
                     $category_link = "index.php?genre_id=" .
                         (int) $genre["id"] . "#categories";
@@ -284,41 +313,29 @@ $featured_event = $result_featured
                             <div class="p-[6px] sm:p-3">
 
                                 <h3 class="line-clamp-2 min-h-[48px] text-[20px] font-extrabold leading-tight">
-
                                     <?= $e($event["title"]) ?>
-
                                 </h3>
 
                                 <p class="mt-1 text-[20px] text-[#77758d]">
-
                                     <?= $e($event["artist"]) ?>
-
                                 </p>
 
                                 <p class="mt-2 text-[20px] text-[#85849a]">
-
                                     📅 <?= eventDate($event["concert_date"]) ?>
-
                                 </p>
 
                                 <p class="mt-1 text-[20px] text-[#85849a]">
-
                                     📍 <?= $e($event["venue"]) ?>
-
                                 </p>
 
                                 <div class="mt-2 flex flex-wrap items-center justify-between gap-1">
 
                                     <span class="text-[20px] font-extrabold text-[#5541f5]">
-
                                         <?= eventPrice($event["price"]) ?>
-
                                     </span>
 
                                     <span class="rounded-full bg-[#ff4ca0] px-2 py-1 text-[16px] font-bold text-white">
-
                                         View Event
-
                                     </span>
 
                                 </div>
@@ -335,9 +352,7 @@ $featured_event = $result_featured
 
                 <div
                     class="mt-3 rounded-[15px] border border-[#eee9f6] bg-white p-6 text-center text-[20px] text-[#85849a]">
-
                     Belum ada event mendatang.
-
                 </div>
 
             <?php endif; ?>
@@ -387,41 +402,29 @@ $featured_event = $result_featured
                             <div class="p-[6px] sm:p-3">
 
                                 <h3 class="line-clamp-2 min-h-[48px] text-[20px] font-extrabold leading-tight">
-
                                     <?= $e($event["title"]) ?>
-
                                 </h3>
 
                                 <p class="mt-1 text-[20px] text-[#77758d]">
-
                                     <?= $e($event["artist"]) ?>
-
                                 </p>
 
                                 <p class="mt-2 text-[20px] text-[#85849a]">
-
                                     📅 <?= eventDate($event["concert_date"]) ?>
-
                                 </p>
 
                                 <p class="mt-1 text-[20px] text-[#85849a]">
-
                                     📍 <?= $e($event["venue"]) ?>
-
                                 </p>
 
                                 <div class="mt-2 flex flex-wrap items-center justify-between gap-1">
 
                                     <span class="text-[20px] font-extrabold text-[#5541f5]">
-
                                         <?= eventPrice($event["price"]) ?>
-
                                     </span>
 
                                     <span class="rounded-full bg-[#ff4ca0] px-2 py-1 text-[16px] font-bold text-white">
-
                                         View Event
-
                                     </span>
 
                                 </div>
@@ -438,9 +441,7 @@ $featured_event = $result_featured
 
                 <div
                     class="mt-3 rounded-[15px] border border-[#eee9f6] bg-white p-6 text-center text-[20px] text-[#85849a]">
-
                     Belum ada rekomendasi event.
-
                 </div>
 
             <?php endif; ?>
@@ -448,46 +449,92 @@ $featured_event = $result_featured
         </section>
 
         <!-- FAVORITE -->
+
         <section class="mt-5 sm:mt-8">
+
             <div class="flex items-center justify-between">
+
                 <div>
-                    <h2 class="text-[20px] font-extrabold sm:text-[25px]">❤️ Favorite</h2>
-                    <p class="mt-1 text-[20px] text-[#85849a]">Most loved by Eventify users</p>
+
+                    <h2 class="text-[20px] font-extrabold sm:text-[25px]">
+                        ❤️ Favorite
+                    </h2>
+
+                    <p class="mt-1 text-[20px] text-[#85849a]">
+                        Most loved by Eventify users
+                    </p>
+
                 </div>
-                <a href="index.php" class="text-[20px] font-bold text-[#5541f5]">See All</a>
+
+                <a href="index.php" class="text-[20px] font-bold text-[#5541f5]">
+                    See All
+                </a>
+
             </div>
 
             <?php if ($favorite_events): ?>
+
                 <div class="mt-3 grid grid-cols-2 gap-3 sm:mt-[17px] sm:grid-cols-4 sm:gap-3 lg:gap-[18px]">
+
                     <?php foreach ($favorite_events as $event): ?>
+
                         <a href="transaction.php?id=<?= (int) $event["id"] ?>"
                             class="min-w-0 overflow-hidden rounded-xl border border-[#eee9f6] bg-white text-inherit shadow-sm transition hover:-translate-y-1 hover:shadow-lg sm:rounded-[15px]">
+
                             <div class="h-[110px] overflow-hidden bg-[#ece9ff] sm:h-[145px] lg:h-[180px]">
+
                                 <img src="<?= $e(eventImage($event["img"])) ?>" alt="<?= $e($event["title"]) ?>" loading="lazy"
                                     class="h-full w-full object-cover transition duration-300 hover:scale-105">
+
                             </div>
+
                             <div class="p-[8px] sm:p-3">
+
                                 <h3 class="line-clamp-2 min-h-[48px] text-[20px] font-extrabold leading-tight">
-                                    <?= $e($event["title"]) ?></h3>
-                                <p class="mt-1 truncate text-[20px] text-[#77758d]"><?= $e($event["artist"]) ?></p>
-                                <p class="mt-2 text-[20px] text-[#85849a]">📅 <?= eventDate($event["concert_date"]) ?></p>
-                                <p class="mt-1 text-[20px] text-[#85849a]">📍 <?= $e($event["venue"]) ?></p>
+                                    <?= $e($event["title"]) ?>
+                                </h3>
+
+                                <p class="mt-1 truncate text-[20px] text-[#77758d]">
+                                    <?= $e($event["artist"]) ?>
+                                </p>
+
+                                <p class="mt-2 text-[20px] text-[#85849a]">
+                                    📅 <?= eventDate($event["concert_date"]) ?>
+                                </p>
+
+                                <p class="mt-1 text-[20px] text-[#85849a]">
+                                    📍 <?= $e($event["venue"]) ?>
+                                </p>
+
                                 <div class="mt-2 flex flex-wrap items-center justify-between gap-1">
-                                    <span
-                                        class="text-[20px] font-extrabold text-[#5541f5]"><?= eventPrice($event["price"]) ?></span>
-                                    <span class="rounded-full bg-[#ff4ca0] px-2 py-1 text-[16px] font-bold text-white">View
-                                        Event</span>
+
+                                    <span class="text-[20px] font-extrabold text-[#5541f5]">
+                                        <?= eventPrice($event["price"]) ?>
+                                    </span>
+
+                                    <span class="rounded-full bg-[#ff4ca0] px-2 py-1 text-[16px] font-bold text-white">
+                                        View Event
+                                    </span>
+
                                 </div>
+
                             </div>
+
                         </a>
+
                     <?php endforeach; ?>
+
                 </div>
+
             <?php else: ?>
+
                 <div
                     class="mt-3 rounded-[15px] border border-[#eee9f6] bg-white p-6 text-center text-[20px] text-[#85849a]">
                     Belum ada data favorite event.
                 </div>
+
             <?php endif; ?>
+
         </section>
 
         <!-- FEATURED COUNTDOWN -->
@@ -495,68 +542,126 @@ $featured_event = $result_featured
         <?php if ($featured_event): ?>
 
             <section class="mt-8 sm:mt-12">
+
                 <div
                     class="relative overflow-hidden rounded-[28px] border border-[#e7e3ff] bg-white shadow-[0_12px_40px_rgba(65,73,180,0.08)]">
+
                     <div class="grid grid-cols-1 lg:grid-cols-[1.2fr_0.8fr]">
+
                         <div class="flex flex-col items-center gap-6 p-6 sm:flex-row sm:gap-8 sm:p-10 lg:p-12">
+
                             <img src="<?= $e(eventImage($featured_event["img"])) ?>"
                                 alt="<?= $e($featured_event["title"]) ?>"
                                 class="h-32 w-32 shrink-0 rounded-2xl object-cover shadow-lg sm:h-40 sm:w-40 lg:h-44 lg:w-44">
+
                             <div class="w-full min-w-0 text-center sm:text-left">
+
                                 <div class="mb-4 flex flex-wrap justify-center gap-2 sm:justify-start">
+
                                     <span
-                                        class="rounded-full bg-[#ffe5f1] px-4 py-1.5 text-base font-semibold text-[#e83d9a]">Upcoming
-                                        Event</span>
+                                        class="rounded-full bg-[#ffe5f1] px-4 py-1.5 text-base font-semibold text-[#e83d9a]">
+                                        Upcoming Event
+                                    </span>
+
                                     <span
-                                        class="rounded-full bg-[#efedff] px-4 py-1.5 text-base font-semibold text-[#5541f5]"><?= $e($featured_event["genre_name"]) ?></span>
+                                        class="rounded-full bg-[#efedff] px-4 py-1.5 text-base font-semibold text-[#5541f5]">
+                                        <?= $e($featured_event["genre_name"]) ?>
+                                    </span>
+
                                 </div>
+
                                 <h2 class="text-2xl font-bold leading-tight text-[#17183f] sm:text-3xl lg:text-4xl">
-                                    <?= $e($featured_event["title"]) ?></h2>
-                                <p class="mt-2 text-xl text-[#77758d]"><?= $e($featured_event["artist"]) ?></p>
-                                <p class="mt-3 text-xl text-[#77758d]">📍 <?= $e($featured_event["venue"]) ?></p>
-                                <p class="mt-2 text-xl text-[#77758d]">📅 <?= eventDate($featured_event["concert_date"]) ?>
+                                    <?= $e($featured_event["title"]) ?>
+                                </h2>
+
+                                <p class="mt-2 text-xl text-[#77758d]">
+                                    <?= $e($featured_event["artist"]) ?>
                                 </p>
+
+                                <p class="mt-3 text-xl text-[#77758d]">
+                                    📍 <?= $e($featured_event["venue"]) ?>
+                                </p>
+
+                                <p class="mt-2 text-xl text-[#77758d]">
+                                    📅 <?= eventDate($featured_event["concert_date"]) ?>
+                                </p>
+
                                 <p class="mt-4 text-2xl font-bold text-[#5541f5]">
-                                    <?= eventPrice($featured_event["price"]) ?></p>
+                                    <?= eventPrice($featured_event["price"]) ?>
+                                </p>
+
                             </div>
+
                         </div>
+
                         <div
                             class="relative flex flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#4169ff] to-[#5541f5] px-6 py-9 text-white sm:px-10 sm:py-12 lg:px-8">
+
                             <div class="absolute -right-20 -top-32 h-64 w-64 rounded-full border border-white/10"></div>
                             <div class="absolute -bottom-24 -left-16 h-48 w-48 rounded-full border border-white/10"></div>
+
                             <div class="relative z-10 w-full text-center">
-                                <p class="text-lg font-bold tracking-widest sm:text-xl">EVENT START IN</p>
-                                <p class="mb-7 mt-2 text-base text-white/75">Don't miss this exciting experience!</p>
+
+                                <p class="text-lg font-bold tracking-widest sm:text-xl">
+                                    EVENT START IN
+                                </p>
+
+                                <p class="mb-7 mt-2 text-base text-white/75">
+                                    Don't miss this exciting experience!
+                                </p>
+
                                 <div class="flex justify-center gap-2 sm:gap-3" id="eventCountdown"
                                     data-date="<?= $e($featured_event["concert_date"]) ?>">
+
                                     <div
                                         class="w-[68px] rounded-2xl bg-white py-4 text-center text-[#5541f5] shadow-lg sm:w-[76px]">
+
                                         <div class="text-2xl font-bold sm:text-3xl" data-unit="days">00</div>
                                         <div class="mt-1 text-base font-medium">Hari</div>
+
                                     </div>
+
                                     <div
                                         class="w-[68px] rounded-2xl bg-white py-4 text-center text-[#5541f5] shadow-lg sm:w-[76px]">
+
                                         <div class="text-2xl font-bold sm:text-3xl" data-unit="hours">00</div>
                                         <div class="mt-1 text-base font-medium">Jam</div>
+
                                     </div>
+
                                     <div
                                         class="w-[68px] rounded-2xl bg-white py-4 text-center text-[#5541f5] shadow-lg sm:w-[76px]">
+
                                         <div class="text-2xl font-bold sm:text-3xl" data-unit="minutes">00</div>
                                         <div class="mt-1 text-base font-medium">Menit</div>
+
                                     </div>
+
                                     <div
                                         class="w-[68px] rounded-2xl bg-white py-4 text-center text-[#5541f5] shadow-lg sm:w-[76px]">
+
                                         <div class="text-2xl font-bold sm:text-3xl" data-unit="seconds">00</div>
                                         <div class="mt-1 text-base font-medium">Detik</div>
+
                                     </div>
+
                                 </div>
+
                                 <a href="transaction.php?id=<?= (int) $featured_event["id"] ?>"
-                                    class="mt-8 inline-flex items-center justify-center rounded-full bg-[#17183f] px-12 py-3.5 text-base font-bold text-white shadow-lg transition duration-300 hover:-translate-y-1 hover:bg-[#29275c]">Get
-                                    Ticket</a>
+                                    class="mt-8 inline-flex items-center justify-center rounded-full bg-[#17183f] px-12 py-3.5 text-base font-bold text-white shadow-lg transition duration-300 hover:-translate-y-1 hover:bg-[#29275c]">
+
+                                    Get Ticket
+
+                                </a>
+
                             </div>
+
                         </div>
+
                     </div>
+
                 </div>
+
             </section>
 
         <?php endif; ?>
@@ -687,3 +792,5 @@ $featured_event = $result_featured
 </body>
 
 </html>
+
+<?php mysqli_close($conn); ?>
