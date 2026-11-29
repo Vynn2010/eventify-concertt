@@ -102,9 +102,10 @@ function render_home_concert_card(array $c): void
         </div>
         <div class="p-3 sm:p-4 flex flex-col gap-1.5 flex-grow">
             <p class="font-bold text-white text-sm uppercase leading-snug line-clamp-2 min-h-[2.5rem]">
-                <?= htmlspecialchars($c['title']) ?></p>
+                <?= htmlspecialchars($c['title']) ?>
+            </p>
             <p class="text-[11px] text-gray-300 truncate flex items-center gap-1.5">
-                <?= home_icon('pin', 'w-3.5 h-3.5 shrink-0 text-indigo-400') ?>    <?= htmlspecialchars($c['venue']) ?>
+                <?= home_icon('pin', 'w-3.5 h-3.5 shrink-0 text-indigo-400') ?>     <?= htmlspecialchars($c['venue']) ?>
             </p>
             <p class="text-[11px] text-gray-300 flex items-center gap-1.5">
                 <?= home_icon('calendar', 'w-3.5 h-3.5 shrink-0 text-indigo-400') ?>
@@ -137,12 +138,12 @@ function render_home_concert_row(string $icon, string $label, ?string $heading, 
     <section>
         <?php if ($heading): ?>
             <p class="text-sm font-semibold text-indigo-600 flex items-center gap-2">
-                <?= home_icon($icon, 'w-5 h-5 text-indigo-600') ?>        <?= htmlspecialchars($label) ?>
+                <?= home_icon($icon, 'w-5 h-5 text-indigo-600') ?>         <?= htmlspecialchars($label) ?>
             </p>
             <h2 class="text-xl font-bold text-slate-900 mb-4"><?= htmlspecialchars($heading) ?></h2>
         <?php else: ?>
             <h2 class="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
-                <?= home_icon($icon, 'w-6 h-6 text-indigo-600') ?>        <?= htmlspecialchars($label) ?>
+                <?= home_icon($icon, 'w-6 h-6 text-indigo-600') ?>         <?= htmlspecialchars($label) ?>
             </h2>
         <?php endif; ?>
 
@@ -196,11 +197,12 @@ function render_next_concert_banner(array $next_concert): void
                     Event</span>
                 <h2 class="text-xl sm:text-2xl font-bold leading-tight"><?= htmlspecialchars($next_concert['title']) ?></h2>
                 <p class="text-xs sm:text-sm text-indigo-100 mt-1 truncate flex items-center gap-1.5">
-                    <?= home_icon('pin', 'w-4 h-4 shrink-0') ?>    <?= htmlspecialchars($next_concert['venue']) ?>
+                    <?= home_icon('pin', 'w-4 h-4 shrink-0') ?>     <?= htmlspecialchars($next_concert['venue']) ?>
                 </p>
                 <?php if (!empty($next_concert['concert_description'])): ?>
                     <p class="text-xs text-indigo-100/90 mt-2 line-clamp-2">
-                        <?= htmlspecialchars($next_concert['concert_description']) ?></p>
+                        <?= htmlspecialchars($next_concert['concert_description']) ?>
+                    </p>
                 <?php endif; ?>
             </div>
         </div>

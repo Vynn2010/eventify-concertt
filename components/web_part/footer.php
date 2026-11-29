@@ -3,17 +3,17 @@
 $footer_links = [
     'Jelajahi' => [
         'Semua Event' => 'event.php',
-        'Genre'       => 'home_page_user.php#kategori',
-        'Kota'        => 'event.php',
+        'Genre' => 'home_page_user.php#kategori',
+        'Kota' => 'event.php',
     ],
     'Bantuan' => [
-        'Cara Beli Tiket'   => 'about.php',
+        'Cara Beli Tiket' => 'about.php',
         'Pengembalian dana' => '#',
-        'Kontak'            => 'about.php',
+        'Kontak' => 'about.php',
     ],
     'Perusahaan' => [
         'Tentang' => 'about.php',
-        'Syarat'  => '#',
+        'Syarat' => '#',
         'Privasi' => '#',
     ],
 ];
@@ -29,7 +29,7 @@ $footer_links = [
                 <a href="home_page_user.php" class="flex items-center gap-2.5 sm:gap-3">
                     <!-- Isi src dengan path gambar logo kamu -->
                     <img src="../../assets/icon/logo.jpeg" alt="Logo Eventify" name="logo-eventify"
-                         class="w-11 h-9 sm:w-14 sm:h-11 object-contain rounded-md bg-[#5b4cf5]/10 shrink-0">
+                        class="w-11 h-9 sm:w-14 sm:h-11 object-contain rounded-md bg-[#5b4cf5]/10 shrink-0">
                     <span class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#14123b]">Eventify</span>
                 </a>
                 <p class="text-base font-bold leading-snug text-[#8e8aa6] max-w-[14rem]">
@@ -46,7 +46,7 @@ $footer_links = [
                             <?php foreach ($links as $label => $href): ?>
                                 <li>
                                     <a href="<?= htmlspecialchars($href) ?>"
-                                       class="hover:text-[#5b4cf5] transition-colors"><?= htmlspecialchars($label) ?></a>
+                                        class="hover:text-[#5b4cf5] transition-colors"><?= htmlspecialchars($label) ?></a>
                                 </li>
                             <?php endforeach; ?>
                         </ul>

@@ -15,7 +15,8 @@ function render_near_banner(array $near, string $extra_class = ''): void
             </div>
             <div class="flex-1 flex flex-col justify-center text-center px-6 py-5">
                 <h3 class="text-xl font-semibold"><?= htmlspecialchars($near['title']) ?> -
-                    <?= htmlspecialchars($near['artist']) ?></h3>
+                    <?= htmlspecialchars($near['artist']) ?>
+                </h3>
                 <p class="text-sm text-gray-700 mt-1 line-clamp-2"><?= htmlspecialchars($near['concert_description']) ?></p>
                 <p class="text-xs text-gray-600 mt-1">📍 <?= htmlspecialchars($near['venue']) ?></p>
             </div>
